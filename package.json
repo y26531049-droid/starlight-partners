@@ -1,0 +1,14 @@
+{
+  "name": "starlight-partners",
+  "version": "1.0.0",
+  "private": true,
+  "description": "星光合伙铺：手机端双人实时合作经营游戏（种植 × 烹饪 × 餐厅经营）",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node tests/e2e.mjs",
+    "test:solo": "node tests/solo-sim.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
