@@ -2,12 +2,12 @@
    星光合伙铺 3D · 视觉层 A：渲染器 / 程序化贴图 / 静态 3D 世界
    （与 logic_core.js 同处一个模块；2D 逻辑坐标 → 3D 坐标换算 W2=1/50）
    ============================================================ */
-const IS_LOW=(matchMedia('(pointer:coarse)').matches||innerWidth<760||(navigator.hardwareConcurrency||4)<=4);
-const renderer=new THREE.WebGLRenderer({canvas,antialias:!IS_LOW,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,IS_LOW?1.5:2));
+const IS_LOW=(matchMedia('(pointer:coarse)').matches||innerWidth<760);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.06;
+renderer.toneMappingExposure=1.1;
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 
@@ -85,6 +85,14 @@ TEX.farmSign=tex(384,128,(g,w,h)=>{
   g.fillStyle='#ffeec4';g.textAlign='center';g.font='bold 52px "PingFang SC","Microsoft YaHei",sans-serif';g.fillText('🌱 星光农场',w/2,84);
 },1,1);
 
+/* 脚底 / 家具接触阴影（柔和圆形暗斑，压住“飘”的感觉） */
+TEX.blob=tex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,4,w/2,h/2,w/2);gr.addColorStop(0,'rgba(18,10,6,.6)');gr.addColorStop(.5,'rgba(18,10,6,.3)');gr.addColorStop(1,'rgba(18,10,6,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)});
+/* 环境反射：把天空+地面烘焙成 PMREM，供金属/玻璃/水面/地砖反射 */
+const envTex=(()=>{const pm=new THREE.PMREMGenerator(renderer);const es=new THREE.Scene();
+ es.add(new THREE.Mesh(new THREE.SphereGeometry(10,24,16),new THREE.MeshBasicMaterial({map:TEX.sky,side:THREE.BackSide})));
+ const gnd=new THREE.Mesh(new THREE.CircleGeometry(9,24),new THREE.MeshBasicMaterial({color:0x9a8464}));gnd.rotation.x=-Math.PI/2;gnd.position.y=-2;es.add(gnd);
+ const t=pm.fromScene(es,0.02).texture;pm.dispose();return t})();
+
 /* ---------- 材质 ---------- */
 const soupMat=std({color:0xff9a3d,emissive:0xff6a1a,emissiveIntensity:.45,roughness:.3});
 const pieMat=std({color:0xd99a4e,roughness:.7});
@@ -122,6 +130,10 @@ const MAT={
   bulb:std({color:0xfff1c8,emissive:0xffc768,emissiveIntensity:2.2,roughness:.4}),
   screen:std({color:0x1d3a3c,emissive:0x35d6b0,emissiveIntensity:.55,roughness:.35}),
 };
+
+[[MAT.metal,1.0],[MAT.gold,1.1],[MAT.glass,1.3],[MAT.water,1.5],[MAT.dark,.8],[MAT.iron,.9],[MAT.screen,.8],[MAT.floor,.34]].forEach(([m,k])=>{m.envMap=envTex;m.envMapIntensity=k});
+MAT.floor.roughness=.42;
+const softAO=(w,d,op,x,z)=>addMesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({map:TEX.blob,transparent:true,depthWrite:false,opacity:op}),x,0.056,z,{rx:-Math.PI/2,cast:false});
 
 /* ---------- 几何体快捷函数 ---------- */
 function addMesh(geo,mat,x,y,z,o={}){
@@ -168,14 +180,15 @@ sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-0.0004;sun.shadow.no
 world.add(sun,sun.target);
 const fillLight=new THREE.DirectionalLight(0xa9c8ff,0.5);fillLight.position.set(-9,7,-9);world.add(fillLight);
 addMesh(new THREE.SphereGeometry(95,24,14),new THREE.MeshBasicMaterial({map:TEX.sky,side:THREE.BackSide,fog:false,depthWrite:false}),0,0,0,{cast:false});
+{const sg=glowSprite(0xffdcae,24,.42);sg.position.set(-30,24,-56);sg.material.fog=false}
 addMesh(new THREE.PlaneGeometry(90,90),std({map:TEX.grass,roughness:1}),0,-0.012,0,{rx:-Math.PI/2,cast:false,recv:true});
 
 /* ---------- 小店：地板 / 墙体 / 家具 ---------- */
 const SH={x0:tx(28),x1:tx(733),z0:tz(35),z1:tz(773)};      // -11.44..2.66, -7.3..7.46
 const SHW=SH.x1-SH.x0,SHD=SH.z1-SH.z0,SCX=(SH.x0+SH.x1)/2,SCZ=(SH.z0+SH.z1)/2;
-BX(SHW,0.12,SHD,MAT.floor,SCX,0.03,SCZ,{recv:true,cast:false});
+BX(SHW,0.1,SHD,MAT.floor,SCX,-0.03,SCZ,{recv:true,cast:false});   // 地面顶面 y≈0.02，和人物脚底齐平
 // 地毯
-BX(7.3,0.03,3.0,std({map:TEX.rug,roughness:.95}),-3.54,0.085,2.54,{recv:true,cast:false});
+BX(7.3,0.03,3.0,std({map:TEX.rug,roughness:.95}),-3.54,0.036,2.54,{recv:true,cast:false});
 
 // 墙体分段：下墙裙（灰绿）+ 上墙面（奶油）+ 腰线
 function wallSeg(cx,cz,len,alongX,y0=0,y1=3.0){
@@ -277,6 +290,7 @@ const STOVE_POS={x:tx(180),z:tz(205)}, SHELF_POS={x:tx(510),z:tz(220)}, COUNTER_
 const stove={};
 (function buildStove(){
   const x=STOVE_POS.x,z=STOVE_POS.z;
+  softAO(4.0,2.1,.62,x,z);
   BX(2.7,0.92,1.1,MAT.wood,x,0.46,z,{recv:true});
   BX(2.86,0.1,1.26,MAT.woodLight,x,0.97,z);
   BX(0.9,0.5,0.05,MAT.woodDark,x-0.62,0.44,z+0.56);BX(0.9,0.5,0.05,MAT.woodDark,x+0.62,0.44,z+0.56);
@@ -299,7 +313,9 @@ const stove={};
   BX(0.95,0.05,0.58,MAT.woodLight,x+1.0,1.06,z+0.05);
   CONE(0.05,0.3,8,MAT.orange,x+0.8,1.12,z+0.05,{rz:Math.PI/2});CONE(0.05,0.3,8,MAT.orange,x+0.86,1.12,z+0.16,{rz:Math.PI/2});
   CONE(0.05,0.12,6,MAT.leaf,x+0.63,1.14,z+0.05,{rz:Math.PI/2});
-  BX(0.4,0.02,0.08,MAT.metal,x+1.22,1.105,z-0.1);BX(0.16,0.035,0.07,MAT.woodDark,x+1.47,1.105,z-0.1);
+  stove.knifeG=new THREE.Group();stove.knifeG.position.set(x+1.22,1.115,z-0.1);world.add(stove.knifeG);
+  BX(0.42,0.022,0.085,MAT.metal,0,0,0,{parent:stove.knifeG});BX(0.17,0.04,0.075,MAT.woodDark,0.27,0,0,{parent:stove.knifeG});
+  stove.boardX=x+0.86;stove.boardZ=z+0.05;
   // 盘子堆 & 罐子 & 墙上挂架
   for(let i=0;i<4;i++)CY(0.16,0.13,0.035,16,MAT.white,x+0.68,1.04+i*0.045,z-0.36);
   CY(0.09,0.09,0.24,12,MAT.terracotta,x+1.36,1.14,z-0.42);CY(0.07,0.07,0.18,12,MAT.cream,x+1.54,1.11,z-0.4);
@@ -314,6 +330,13 @@ const stove={};
   // 蒸汽
   stove.steam=[];for(let i=0;i<5;i++){const s=glowSprite(0xffffff,0.7,0);s.position.set(px,1.55,pz);stove.steam.push(s)}
   stove.readySpark=makeIconSprite('✨',0.8);stove.readySpark.position.set(px,2.02,pz);stove.readySpark.visible=false;
+  // 烹饪动画部件：环形火焰、汤面气泡、灶圈光、入锅食材、进度条
+  stove.flames=[0xff8a2a,0xffc24a,0xff6a1c].map(c=>addMesh(new THREE.ConeGeometry(0.095,0.36,8),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}),px,1.42,pz,{cast:false}));
+  stove.flames.forEach(f=>{f.visible=false});
+  stove.ring=addMesh(new THREE.TorusGeometry(0.47,0.03,8,30),new THREE.MeshBasicMaterial({color:0xff9a3c,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false}),px,1.16,pz,{rx:Math.PI/2,cast:false});stove.ring.visible=false;
+  stove.bubbles=[0,1,2,3].map(()=>{const b=SP(0.055,std({color:0xffd9a0,roughness:.3,transparent:true,opacity:1}),px,1.49,pz,{cast:false});b.visible=false;return b});
+  stove.flySprites=[];stove.ingKey='';stove.dish=null;stove.dishKey='';stove.progKey='';
+  stove.prog=makeSpriteCanvas(256,72);stove.prog.scale.set(2.2,0.62,1);stove.prog.position.set(px,2.42,pz);stove.prog.renderOrder=12;stove.prog.visible=false;world.add(stove.prog);
   // 牌子
   const lb=makeLabel('🍳 星光厨房','#fff4d8',1.9,46);lb.position.set(x,2.95,z-0.3);world.add(lb);
 })();
@@ -324,6 +347,7 @@ const SHELF_LV=[1.02,1.48,1.9];
 const DISH_SLOTS={soup:[[1,-0.82],[1,-0.32]],salad:[[1,0.32],[1,0.82]],pie:[[2,-0.82],[2,-0.32]],fishsoup:[[2,0.32],[2,0.82]]};
 (function buildShelf(){
   const x=SHELF_POS.x,z=tz(240);          // 货架中心略靠后（2D y=240）
+  softAO(3.7,1.9,.55,x,z);
   BX(0.1,2.16,0.98,MAT.wood,x-1.33,1.08,z);BX(0.1,2.16,0.98,MAT.wood,x+1.33,1.08,z);
   BX(2.76,2.16,0.07,MAT.cream,x,1.08,z-0.47);
   BX(2.9,0.1,1.08,MAT.wood,x,2.2,z);
@@ -346,6 +370,7 @@ const DISH_SLOTS={soup:[[1,-0.82],[1,-0.32]],salad:[[1,0.32],[1,0.82]],pie:[[2,-
 const counter={};
 (function buildCounter(){
   const x=COUNTER_POS.x,z=COUNTER_POS.z;
+  softAO(4.1,1.9,.58,x,z);
   BX(3.2,0.96,0.9,MAT.wood,x,0.48,z,{recv:true});
   BX(3.36,0.1,1.06,MAT.woodLight,x,1.01,z);
   [-0.95,0,0.95].forEach(dx=>BX(0.84,0.6,0.05,MAT.woodDark,x+dx,0.44,z+0.46));
