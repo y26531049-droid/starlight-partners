@@ -2,6 +2,9 @@ node_modules/
 .env
 .env.local
 dist/
+dist3d/
+vendor-cache/
+artifacts3d/
 tests/node_modules/
 *.log
 .DS_Store
