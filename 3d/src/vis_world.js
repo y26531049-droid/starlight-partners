@@ -14,7 +14,7 @@ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const world=new THREE.Scene();
 world.background=new THREE.Color('#f2a66e');
 world.fog=new THREE.Fog('#f6b884',28,72);
-const view=new THREE.PerspectiveCamera(40,1,0.3,180);
+const view=new THREE.PerspectiveCamera(44,1,0.3,180);
 view.position.set(6,14,12);
 const W2=1/50,OCX=600,OCY=400;
 const tx=x=>(x-OCX)*W2, tz=y=>(y-OCY)*W2, tl=v=>v*W2;
@@ -83,6 +83,14 @@ TEX.sign=tex(512,144,(g,w,h)=>{
 TEX.farmSign=tex(384,128,(g,w,h)=>{
   g.fillStyle='#8a5a36';g.fillRect(0,0,w,h);g.strokeStyle='#ffe1a4';g.lineWidth=6;g.strokeRect(6,6,w-12,h-12);
   g.fillStyle='#ffeec4';g.textAlign='center';g.font='bold 52px "PingFang SC","Microsoft YaHei",sans-serif';g.fillText('🌱 星光农场',w/2,84);
+},1,1);
+TEX.paint=tex(256,192,(g,w,h)=>{
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#ffd9a0');gr.addColorStop(.55,'#ffb27a');gr.addColorStop(1,'#7dac68');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.fillStyle='#fff3d6';g.beginPath();g.arc(w*.72,h*.34,22,0,7);g.fill();
+  g.fillStyle='#5d8a53';g.beginPath();g.moveTo(0,h);g.lineTo(70,h*.55);g.lineTo(140,h);g.closePath();g.fill();
+  g.fillStyle='#4a7a4c';g.beginPath();g.moveTo(90,h);g.lineTo(175,h*.5);g.lineTo(256,h);g.closePath();g.fill();
+  g.fillStyle='#fff1d8';g.fillRect(30,h*.62,90,42);
+  g.fillStyle='#c9715a';g.beginPath();g.moveTo(18,h*.62);g.lineTo(75,h*.42);g.lineTo(132,h*.62);g.closePath();g.fill();
 },1,1);
 
 /* 脚底 / 家具接触阴影（柔和圆形暗斑，压住“飘”的感觉） */
@@ -325,8 +333,8 @@ const stove={};
   // 吊灯 + 暖光
   CY(0.015,0.015,0.5,6,MAT.dark,x,2.66,z);CONE(0.36,0.3,20,MAT.terracotta,x,2.36,z,{cast:false}).material=MAT.terracotta;
   SP(0.09,MAT.bulb,x,2.28,z,{cast:false});
-  glowSprite(0xffd28a,3.0,.42).position.set(x,2.25,z);
-  const pl=new THREE.PointLight(0xffc98a,10,10,2);pl.position.set(x,2.3,z);world.add(pl);stove.light=pl;
+  glowSprite(0xffd28a,2.1,.28).position.set(x,2.25,z);
+  const pl=new THREE.PointLight(0xffc98a,8.5,10,2);pl.position.set(x,2.34,z+0.1);world.add(pl);stove.light=pl;
   // 蒸汽
   stove.steam=[];for(let i=0;i<5;i++){const s=glowSprite(0xffffff,0.7,0);s.position.set(px,1.55,pz);stove.steam.push(s)}
   stove.readySpark=makeIconSprite('✨',0.8);stove.readySpark.position.set(px,2.02,pz);stove.readySpark.visible=false;
@@ -359,10 +367,10 @@ const DISH_SLOTS={soup:[[1,-0.82],[1,-0.32]],salad:[[1,0.32],[1,0.82]],pie:[[2,-
   CY(0.1,0.1,0.24,12,MAT.terracotta,x+0.4,0.65,z);CY(0.09,0.09,0.2,12,MAT.cream,x+0.62,0.63,z);CY(0.1,0.1,0.24,12,MAT.sage,x+0.84,0.65,z);
   SP(0.17,MAT.orange,x+1.06,0.68,z,{sy:0.8});CY(0.03,0.03,0.1,8,MAT.leaf,x+1.06,0.84,z);
   // 层板灯带（自发光条）
-  [1.44,1.86].forEach(y=>BX(2.5,0.025,0.03,new THREE.MeshBasicMaterial({color:0xfff0c2}),x,y,z+0.4,{cast:false}));
+  [1.44,1.86].forEach(y=>BX(2.5,0.025,0.03,new THREE.MeshBasicMaterial({color:0xffe7b4}),x,y,z+0.4,{cast:false}));
   shelf.items=new THREE.Group();shelf.items.position.set(x,0,z);world.add(shelf.items);
-  glowSprite(0xffe1ad,2.4,.34).position.set(x,2.05,z+0.2);
-  shelf.light=new THREE.PointLight(0xffe0b0,6,8,2);shelf.light.position.set(x,2.4,z+0.6);world.add(shelf.light);
+  glowSprite(0xffe1ad,2.0,.17).position.set(x,2.05,z+0.25);
+  shelf.light=new THREE.PointLight(0xffe0b0,3.0,7,2);shelf.light.position.set(x,2.5,z+0.95);world.add(shelf.light);
   const lb=makeLabel('🗄️ 成品货架','#fff4d8',1.9,46);lb.position.set(x,2.72,z);world.add(lb);
 })();
 
@@ -386,8 +394,8 @@ const counter={};
   CY(0.12,0.13,0.24,14,MAT.glass,x+0.6,1.18,z+0.18,{cast:false});SP(0.05,MAT.gold,x+0.6,1.09,z+0.18);
   // 吊灯 + 暖光（同时照亮货架）
   CY(0.015,0.015,0.55,6,MAT.dark,x,2.62,z-0.3);CONE(0.38,0.32,20,MAT.sageDark,x,2.3,z-0.3,{cast:false});
-  SP(0.09,MAT.bulb,x,2.22,z-0.3,{cast:false});glowSprite(0xffd28a,3.0,.42).position.set(x,2.2,z-0.3);
-  const pl=new THREE.PointLight(0xffd08a,12,12,2);pl.position.set(x+0.4,2.45,z-0.2);world.add(pl);counter.light=pl;
+  SP(0.09,MAT.bulb,x,2.22,z-0.3,{cast:false});glowSprite(0xffd28a,2.1,.28).position.set(x,2.2,z-0.3);
+  const pl=new THREE.PointLight(0xffd08a,7.0,11,2);pl.position.set(x+0.4,2.6,z+0.15);world.add(pl);counter.light=pl;
   const lb=makeLabel('🔔 接待柜台','#fff4d8',1.7,46);lb.position.set(x,2.56,z+0.25);world.add(lb);
 })();
 
@@ -529,8 +537,71 @@ pine(tx(1180),tz(155),1.05);pine(tx(1176),tz(400),.9);pine(tx(1165),tz(760),1.0)
 function lampPost(x,z){
   CY(0.055,0.08,2.5,8,MAT.iron,x,1.25,z);
   CY(0.2,0.26,0.14,10,MAT.iron,x,0.07,z);
-  SP(0.17,MAT.bulb,x,2.62,z,{cast:false});
-  const gl=glowSprite(0xffc27a,2.6,.5);gl.position.set(x,2.62,z);
-  const pl=new THREE.PointLight(0xffc27a,9,11,2);pl.position.set(x,2.5,z);world.add(pl);
+  SP(0.15,MAT.bulb,x,2.62,z,{cast:false});
+  const gl=glowSprite(0xffc27a,1.05,.26);gl.position.set(x,2.62,z);
+  const pl=new THREE.PointLight(0xffc27a,5.5,10,2);pl.position.set(x,2.5,z);world.add(pl);
 }
-lampPost(tx(800),tz(430));lampPost(tx(935),tz(600));
+lampPost(tx(812),tz(458));lampPost(tx(935),tz(600));
+
+/* ---------- 第 4 轮软装：果蔬木箱 / 装饰画 / 圆地毯 / 北侧树丛 / 稻草人 / 草垛 / 花簇 ---------- */
+(function extraDecor(){
+  // 西墙边果蔬木箱 ×2（位置与 logic_core COLLIDERS 对应）
+  const crate=(x,z,topColor)=>{
+    BX(0.96,0.5,0.66,MAT.wood,x,0.25,z,{recv:true});
+    BX(0.84,0.06,0.54,std({color:0x6a4a30,roughness:.95}),x,0.5,z,{cast:false});
+    BX(1.0,0.08,0.7,MAT.woodLight,x,0.04,z,{cast:false});
+    [[-0.26,-0.12],[0.24,-0.14],[-0.2,0.14],[0.28,0.12],[0.02,0.0],[0.0,-0.18]].forEach(([dx,dz],i)=>{
+      SP(0.095,topColor,x+dx,0.57+(i%2)*0.03,z+dz,{cast:false});
+      if(i%3===0)CONE(0.03,0.1,5,MAT.leaf,x+dx,0.67,z+dz,{cast:false});
+    });
+  };
+  crate(tx(78),tz(470),MAT.orange);
+  crate(tx(78),tz(562),MAT.berry);
+  // 南墙边立式小黑板菜单架
+  {const x=tx(300),z=tz(716);const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=-0.28;world.add(g);
+   BX(0.9,0.78,0.07,MAT.woodDark,0,0.94,0,{parent:g,rx:-0.16});
+   addMesh(new THREE.PlaneGeometry(0.74,0.6),std({map:TEX.board,roughness:.9}),0,0.94,0.045,{parent:g,rx:-0.16,cast:false});
+   BX(0.08,0.6,0.08,MAT.woodDark,-0.3,0.3,0.12,{parent:g,rx:0.2});BX(0.08,0.6,0.08,MAT.woodDark,0.3,0.3,0.12,{parent:g,rx:0.2});
+  }
+  // 北墙装饰画 ×2（挂钟与黑板之间留白处）
+  [[250,1.05],[690,0.9]].forEach(([px,w])=>{
+    const X=tx(px);BX(w+0.16,0.98,0.06,MAT.woodDark,X,2.2,SH.z0+0.02,{cast:false});
+    addMesh(new THREE.PlaneGeometry(w,0.84),std({map:TEX.paint,roughness:.85}),X,2.2,SH.z0+0.06,{cast:false});
+  });
+  // 店中间暖黄圆地毯（无碰撞）
+  CY(0.84,0.84,0.02,36,std({color:0xe2b25e,roughness:.95}),tx(660),0.03,tz(568),{cast:false,recv:true});
+  addMesh(new THREE.TorusGeometry(0.64,0.035,8,36),std({color:0xc9715a,roughness:.9}),tx(660),0.045,tz(568),{rx:Math.PI/2,cast:false});
+  addMesh(new THREE.TorusGeometry(0.32,0.03,8,28),std({color:0xfff1d8,roughness:.9}),tx(660),0.045,tz(568),{rx:Math.PI/2,cast:false});
+  // 房子北侧草地：灌木、花与远树（镜头俯视越过北墙可见，垫满北侧草场）
+  pine(tx(180),tz(-150),1.15);pine(tx(560),tz(-170),1.3);pine(tx(870),tz(-150),1.0);
+  [[120,-75],[290,-100],[470,-65],[640,-95],[780,-50],[-30,-55],[410,-135],[880,-110]].forEach(([px,py],i)=>{
+    const x=tx(px),z=tz(py),s=0.8+((i*37)%3)*0.12;
+    SP(0.5*s,MAT.leaf,x,0.42*s,z,{sy:0.85,cast:false});SP(0.36*s,MAT.leafLight,x-0.4*s,0.34*s,z+0.1,{cast:false});SP(0.34*s,MAT.leaf,x+0.38*s,0.36*s,z-0.06,{cast:false});
+    SP(0.07,MAT.red,x+0.1,0.62*s,z+0.3,{cast:false});SP(0.06,MAT.gold,x-0.24,0.56*s,z+0.34,{cast:false});
+  });
+  // 农场稻草人（田东南角外）
+  {const x=tx(1100),z=tz(348);CY(0.05,0.06,1.62,8,MAT.woodV,x,0.81,z);
+   BX(1.06,0.06,0.06,MAT.woodV,x,1.12,z);
+   CY(0.2,0.3,0.5,12,std({color:0x6b8fc7,roughness:.9}),x,1.08,z);
+   SP(0.17,std({color:0xe9cf9c,roughness:.95}),x,1.46,z);
+   CY(0.26,0.26,0.03,14,MAT.sand,x,1.6,z);CONE(0.17,0.2,12,MAT.sand,x,1.72,z);
+   SP(0.03,MAT.dark,x-0.06,1.48,z+0.155,{cast:false});SP(0.03,MAT.dark,x+0.06,1.48,z+0.155,{cast:false});
+   CONE(0.06,0.26,6,MAT.orange,x-0.5,1.08,z,{rz:0.3,cast:false});CONE(0.06,0.26,6,MAT.orange,x+0.5,1.08,z,{rz:-0.3,cast:false});
+  }
+  // 路边草垛 ×2（毛茸茸捆草卷）+ 木水桶
+  const bale=(x,z)=>{CY(0.44,0.44,0.78,18,std({color:0xe2bd5e,roughness:.96}),x,0.44,z,{rx:Math.PI/2,recv:true});
+   addMesh(new THREE.TorusGeometry(0.42,0.03,6,20),std({color:0xb98f3d,roughness:.95}),x,0.44,z-0.2,{cast:false});
+   addMesh(new THREE.TorusGeometry(0.42,0.03,6,20),std({color:0xb98f3d,roughness:.95}),x,0.44,z+0.2,{cast:false});};
+  bale(tx(1190),tz(618));bale(tx(1186),tz(686));
+  {const x=tx(1148),z=tz(350);CY(0.2,0.17,0.36,14,MAT.wood,x,0.18,z,{recv:true});
+   addMesh(new THREE.TorusGeometry(0.195,0.025,6,16),MAT.iron,x,0.28,z,{rx:Math.PI/2,cast:false});
+   addMesh(new THREE.TorusGeometry(0.18,0.025,6,16),MAT.iron,x,0.1,z,{rx:Math.PI/2,cast:false});
+   SP(0.18,MAT.water,x,0.315,z,{sy:0.12,cast:false});
+  }
+  // 高草花簇（草地边角，无碰撞）
+  [[768,90,'#ffd6de'],[905,92,'#fff0a8'],[1060,88,'#ffd6de'],[1120,86,'#ffe08a'],[760,770,'#ffd6de'],[890,775,'#fff0a8'],[1130,772,'#ffd6de']].forEach(([px,py,col])=>{
+    const x=tx(px),z=tz(py);
+    SP(0.3,MAT.leaf,x,0.24,z,{sy:0.85,cast:false});SP(0.24,MAT.leafLight,x+0.26,0.2,z+0.1,{sy:0.85,cast:false});
+    for(let i=0;i<3;i++)SP(0.07,std({color:col,roughness:.6}),x-0.16+i*0.16,0.46+(i%2)*0.08,z+(i%2?0.1:-0.06),{cast:false});
+  });
+})();
