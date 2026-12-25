@@ -286,7 +286,8 @@ function syncStove(dt,t){
     stove.soup.position.y=1.48+Math.sin(t*(a.ready?7:10))*boil;
     stove.soup.scale.set(1+Math.sin(t*9)*0.025,1,1+Math.cos(t*9)*0.025);
     stove.glow.material.opacity=0.18+0.09*Math.sin(t*10);
-    stove.fire.intensity=(a.ready?2.5:8)+Math.sin(t*13)*2.4;
+    stove.fire.intensity=(a.ready?2.0:6.8)+Math.sin(t*13)*2.0;
+    stove.light.intensity=(a.ready?8.5:8.9)+Math.sin(t*10)*1.1;
     // 锅底环形火焰（贴着锅壁旋转跳动）+ 灶圈光
     stove.flames.forEach((f,i)=>{const on=!a.ready;f.visible=on;if(on){const ang=t*1.8+i*2.1;f.position.set(px+Math.cos(ang)*0.47,1.34+Math.abs(Math.sin(t*11+i*1.7))*0.1,pz+Math.sin(ang)*0.47);f.scale.set(1,0.8+Math.abs(Math.sin(t*12+i))*0.6,1);f.material.opacity=0.55+0.3*Math.abs(Math.sin(t*15+i))}});
     stove.ring.visible=!a.ready;stove.ring.material.opacity=0.42+0.22*Math.sin(t*12);
@@ -310,11 +311,10 @@ function syncStove(dt,t){
       const b=Math.abs(Math.sin(t*4.2));stove.dish.position.set(px,1.56+b*0.3,pz);stove.dish.rotation.y=t*1.6;stove.dish.rotation.z=Math.sin(t*4.2)*0.12;
     }else if(stove.dish){world.remove(stove.dish);stove.dish=null;stove.dishKey=''}
     stove.readySpark.visible=!!a.ready;if(a.ready)stove.readySpark.position.set(px,2.6+Math.sin(t*3.6)*0.08,pz);
-    stove.light.intensity=10+Math.sin(t*10)*1.4;
   }else{
     stove.lid.visible=true;stove.lid.position.set(px,1.52,pz);stove.lid.rotation.set(0,0,0);
     stove.soup.position.y=1.48;stove.soup.scale.set(1,1,1);
-    stove.glow.material.opacity=0;stove.fire.intensity=0;stove.light.intensity=10;
+    stove.glow.material.opacity=0;stove.fire.intensity=0;stove.light.intensity=8.5;
     stove.steam.forEach(s=>{s.material.opacity=0});
     stove.flames.forEach(f=>f.visible=false);stove.ring.visible=false;stove.bubbles.forEach(b=>b.visible=false);
     stove.flySprites.forEach(s=>s.visible=false);
@@ -431,7 +431,7 @@ function syncFocus(t){
   }else focusRing.visible=false;
 }
 
-/* ---------- 镜头 ---------- */
+/* ---------- 镜头：更低的俯角 + 更近的跟随 → 透视更立体 ---------- */
 const camTarget=new THREE.Vector3(-3.4,0.55,0.6);
 function syncCamera(dt,t){
   const aspect=view.aspect||1;
@@ -440,12 +440,13 @@ function syncCamera(dt,t){
   const gx=inGame?tx(me.x):-3.2,gz=inGame?tz(me.y)-0.55:0.7;
   const k=Math.min(1,dt*(inGame?5.5:1.4));
   camTarget.x=lerp(camTarget.x,gx,k);camTarget.z=lerp(camTarget.z,gz,k);camTarget.y=0.55;
-  const needH=clamp(15/Math.max(aspect,.3)*.62,14,23);
-  const dist=needH/0.9;
-  const phi=0.9,hd=dist*Math.cos(phi);
+  const needH=clamp(15/Math.max(aspect,.3)*.62,13.5,22);
+  const phi=inGame?0.79:0.88;                 // 竖屏 0.79 弧度≈45°：货架/人物有正面立体感，不再是高俯视沙盘
+  const dist=needH/0.88;
+  const hd=dist*Math.cos(phi);
   const yaw=inGame?0.16:0.2+Math.sin(t*0.13)*0.36;
   view.position.set(camTarget.x+hd*Math.sin(yaw),dist*Math.sin(phi),camTarget.z+hd*Math.cos(yaw));
-  _look.set(camTarget.x,camTarget.y+0.3,camTarget.z-1.05);
+  _look.set(camTarget.x,camTarget.y+0.35,camTarget.z-0.92);
   view.lookAt(_look);
 }
 
